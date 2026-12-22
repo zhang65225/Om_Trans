@@ -1,0 +1,25 @@
+# 运行产物、依赖环境与敏感配置仅留在本机，权重和离线包统一在上级 Assets。
+/outputs/
+/logs/
+/assets/
+/offline/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.pt
+*.pth
+*.onnx
+*.om
+*.bin
+*.safetensors
+*.whl
+*.tar*
+*.zip
+*.log
+*.sqlite*
+*.so
+.env*
+*.key
+*.pem
