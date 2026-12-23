@@ -1,13 +1,15 @@
 """离线验证转换基础检查，不调用真实 Docker 或硬件。"""
 
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
-from deploy import check_base
+from deploy import check_base, check_export_deps
 
 
 class BaseTests(unittest.TestCase):
@@ -45,8 +47,37 @@ esac
             driver = "/usr/local/Ascend/driver/lib64"
             self.assertEqual(args.count("--mount"), 1)
             self.assertEqual(args[args.index("--mount") + 1], f"type=bind,src={driver},dst={driver},readonly")
+            self.assertNotIn("exec", args[args.index("--tmpfs") + 1].split(","))
             for option in ("--device", "--privileged", "-v", "--volume"):
                 self.assertNotIn(option, args)
+            result = subprocess.run(cmd + ["--export-deps"], env=env, cwd=root, capture_output=True)
+            self.assertEqual(result.returncode, 42)
+            self.assertEqual((root / "payload").read_bytes(), (deploy / "check_export_deps.py").read_bytes())
+            args = (root / "args").read_text().splitlines()
+            self.assertEqual(args.count("--mount"), 1)
+            self.assertTrue(args[args.index("--mount") + 1].endswith(".whl,dst=/torchvision.whl,readonly"))
+            self.assertIn("exec", args[args.index("--tmpfs") + 1].split(","))
+            self.assertNotIn("--device", args)
+            self.assertNotIn(driver, " ".join(args))
+            self.assertEqual(subprocess.run(cmd + ["--unknown"], env=env, cwd=root, capture_output=True).returncode, 2)
+
+    def test_wheel(self):
+        """摘要不符时不解压，已有目录不得覆盖。"""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            wheel = root / "test.whl"
+            vendor = root / "vendor"
+            with zipfile.ZipFile(wheel, "w") as archive:
+                archive.writestr("torchvision/test", b"sample")
+            with self.assertRaisesRegex(ValueError, "摘要"):
+                check_export_deps.prepare_vendor(wheel, vendor)
+            self.assertFalse(vendor.exists())
+            digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            with patch.object(check_export_deps, "WHEEL_SHA256", digest):
+                check_export_deps.prepare_vendor(wheel, vendor)
+                self.assertEqual((vendor / "torchvision/test").read_bytes(), b"sample")
+                with self.assertRaises(FileExistsError):
+                    check_export_deps.prepare_vendor(wheel, vendor)
 
     def test_atc(self):
         """缺少 ONNX 插件或帮助命令失败均须阻断通过标志。"""
