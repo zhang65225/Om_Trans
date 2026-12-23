@@ -5,24 +5,25 @@ import io
 
 import torch
 
-from models.tinycd.network import TinyCD
-from models.yolo.checkpoint import read_state
-from models.yolo.network import OBBModel
-
 
 def load_network(model, path, spec):
-    """只解析已核对过摘要的同一份字节，避免 5.1 后文件发生变化。"""
+    """只解析已核对过摘要的同一份字节，避免静态检查后文件发生变化。"""
     data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     if digest != spec["sha256"]:
         raise ValueError(f"{model} SHA256 不符，拒绝解析")
     stream = io.BytesIO(data)
     if model == "tinycd":
+        from models.tinycd.network import TinyCD
+
         network = TinyCD()
         # 当前权重直接使用 _mixing_mask.2._convmix，没有旧版的多余前缀。
         state = torch.load(stream, map_location="cpu", weights_only=True)
         details = {"backbone": "efficientnet_b4.features[0:4]"}
     elif model == "yolo":
+        from models.yolo.checkpoint import read_state
+        from models.yolo.network import OBBModel
+
         network = OBBModel()
         state, count = read_state(stream, network)
         details = {"layers": len(network.model), "module_paths": count, "head": "OBB26",

@@ -123,6 +123,13 @@ class GraphTests(unittest.TestCase):
                 check_model("tinycd", folder, folder, "wrong", "v1")
             with self.assertRaisesRegex(ValueError, "导出记录"):
                 check_model("tinycd", folder, folder, "test", "v2")
+            spec = record["spec"]
+            reversed_ports = dict(reversed(list(spec["inputs"].items())))
+            changed = dict(record, spec=dict(spec, inputs=reversed_ports))
+            (folder / "export.json").write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "顺序"):
+                check_model("tinycd", folder, folder, "test", "v1")
+            (folder / "export.json").write_text(json.dumps(record))
             path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
             with self.assertRaisesRegex(ValueError, "摘要"):
                 check_model("tinycd", folder, folder, "test", "v1")

@@ -1,9 +1,10 @@
 """静态核对指定版本的 PyTorch 权重，不导入训练框架或反序列化对象。"""
 
-import hashlib
 from pathlib import Path
 import pickletools
 import zipfile
+
+from core.artifacts import stream_digest
 
 
 def inspect_weight(root: Path, spec: dict) -> dict:
@@ -22,12 +23,10 @@ def inspect_weight(root: Path, spec: dict) -> dict:
 
     # 两步共用同一个打开的文件。陌生版本在解析归档之前就会被拒绝。
     with path.open("rb") as stream:
-        digest = hashlib.sha256()
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
+        digest = stream_digest(stream)
         size = stream.tell()
-        if digest.hexdigest() != spec["sha256"]:
-            raise ValueError(f"{path.name} SHA256 不符，实际为 {digest.hexdigest()}")
+        if digest != spec["sha256"]:
+            raise ValueError(f"{path.name} SHA256 不符，实际为 {digest}")
 
         with zipfile.ZipFile(stream) as archive:
             names = archive.namelist()
@@ -51,5 +50,5 @@ def inspect_weight(root: Path, spec: dict) -> dict:
                 if missing:
                     raise ValueError(f"{path.name} 缺少 {field} 标记 {sorted(missing)}")
 
-    return {"file": spec["file"], "sha256": digest.hexdigest(), "bytes": size,
+    return {"file": spec["file"], "sha256": digest, "bytes": size,
             "storage_blocks": count, "keys": spec["keys"], "globals": spec["globals"]}

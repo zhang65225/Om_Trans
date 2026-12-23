@@ -7,6 +7,7 @@ import sys
 import onnx
 from onnx import TensorProto, helper
 
+from core.artifacts import MODELS
 from core.atc import compile_graph
 from core.onnx_graph import check_graph, check_model
 
@@ -32,7 +33,7 @@ def make_smoke_graph(folder):
 def main():
     """自测文件独立存放。正式编译前重新检查只读挂载的 ONNX 和导出清单。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model", choices=("smoke", "tinycd", "yolo"))
+    parser.add_argument("model", choices=("smoke", *MODELS))
     parser.add_argument("image_id")
     parser.add_argument("version")
     args = parser.parse_args()

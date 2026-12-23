@@ -1,6 +1,6 @@
 """在转换容器内核对 TinyCD 和 YOLO 原始权重的文件摘要和结构标记。
 
-第 5.1 步默认逐项打印检查结果。宿主脚本使用 --list-files 时只列出待挂载的相对路径。
+默认逐项打印检查结果。宿主脚本使用 --list-files 时只列出待挂载的相对路径。
 """
 
 import argparse
@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 import zipfile
 
+from core.artifacts import MODELS, read_json
 from core.weights import inspect_weight
 
 
@@ -16,15 +17,15 @@ def main():
     """逐项打印检查结果，任一失败均退出非零，只有两份都通过才给出总标志。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("/weights"), help="原始权重根目录")
-    parser.add_argument("--list-files", action="store_true", help="宿主只输出两份权重的相对路径供挂载")
-    parser.add_argument("--model", choices=("tinycd", "yolo"), help="仅配合 --list-files 为导出选择单份原件")
+    parser.add_argument("--list-files", action="store_true", help="宿主只输出所选权重的相对路径供挂载")
+    parser.add_argument("--model", choices=MODELS, help="仅配合 --list-files 为导出选择单份原件")
     args = parser.parse_args()
     if args.model and not args.list_files:
         parser.error("--model 必须配合 --list-files 使用")
     config = Path(__file__).resolve().parents[1] / "config" / "weights.json"
     try:
-        specs = json.loads(config.read_text(encoding="utf-8"))
-        models = (args.model,) if args.model else ("tinycd", "yolo")
+        specs = read_json(config)
+        models = (args.model,) if args.model else MODELS
         if args.list_files:
             for model in models:
                 name = specs[model]["file"]

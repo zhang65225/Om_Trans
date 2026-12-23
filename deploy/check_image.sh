@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在板端宿主核对已导入的转换镜像 ID，再启动临时容器检查 ATC、ONNX 和 TorchVision。
-# 第 4.12 步只验证工具能否使用，不读取模型权重或生成 OM。
+# 只验证工具能否使用，不读取模型权重或生成 OM。
 set -euo pipefail
 if (( $# )); then
     echo '用法：bash deploy/check_image.sh' >&2

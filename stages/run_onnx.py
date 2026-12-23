@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 
+from core.artifacts import MODELS
 from core.onnx_graph import check_model, export_model
 
 
@@ -12,7 +13,7 @@ def main():
     """只执行所选阶段，失败返回非零，宿主保留日志。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("export", "check"))
-    parser.add_argument("model", choices=("tinycd", "yolo"))
+    parser.add_argument("model", choices=MODELS)
     parser.add_argument("image_id")
     parser.add_argument("version")
     args = parser.parse_args()

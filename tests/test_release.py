@@ -103,6 +103,15 @@ class ReleaseTests(unittest.TestCase):
         result = publish(self.project, self.assets, "v1")
         self.assertEqual(result, verify(self.assets, "v1"))
 
+    def test_redirected_index(self):
+        publish(self.project, self.assets, "v1")
+        index = self.assets / "om_releases"
+        saved = self.project / "saved"
+        index.rename(saved)
+        index.symlink_to(saved, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "链接"):
+            verify(self.assets, "v1")
+
     def test_symlink_rejected(self):
         (self.assets / "tinycd").symlink_to(self.project, target_is_directory=True)
         with self.assertRaises(ValueError):

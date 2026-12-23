@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 import zipfile
 
+from core.artifacts import digest
 from deploy.check_export_deps import WHEEL_SHA256
 
 
@@ -27,15 +28,6 @@ FILES = ("entry.sh", "check_base.py", "check_export_deps.py")
 EXTRA = "14/layer.tar"
 # 基础归档超过 6 GiB，只将小型转换层放入内存。
 BLOCK = 4 * 1024 * 1024
-
-
-def digest(path):
-    """分块校验磁盘文件，不解包基础层。"""
-    result = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(BLOCK), b""):
-            result.update(chunk)
-    return result.hexdigest()
 
 
 def add(archive, name, data, mode=0o644):

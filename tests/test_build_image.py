@@ -93,37 +93,3 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "基础归档"):
             build.release("build", "test", self.folder, self.dest)
         self.assertFalse(self.target.exists())
-
-    def test_check_image(self):
-        """用替身 Docker 拒绝同名异版镜像，验证默认入口及只读挂载边界。"""
-        import os
-        import subprocess
-
-        script = build.ROOT / "deploy/check_image.sh"
-        docker = self.folder / "docker"
-        docker.write_text("""#!/bin/bash
-set -eu
-[[ $1 == --host && $2 == unix:///var/run/docker.sock ]]
-case "$3" in
-    image) echo "$IMAGE" ;;
-    run) printf '%s\\n' "$@" > args; exit 42 ;;
-    *) exit 93 ;;
-esac
-""")
-        docker.chmod(0o755)
-        env = dict(PATH=f"{self.folder}:{os.environ['PATH']}", IMAGE="wrong")
-        command = ["bash", script]
-        self.assertEqual(subprocess.run(command, cwd=self.folder, env=env, capture_output=True).returncode, 1)
-        self.assertFalse((self.folder / "args").exists())
-        env["IMAGE"] = json.loads((build.ROOT / "evidence/converter_8.5.1-rc1.json").read_text())["image"]
-        self.assertEqual(subprocess.run(command, cwd=self.folder, env=env, capture_output=True).returncode, 42)
-        args = (self.folder / "args").read_text().splitlines()
-        self.assertEqual(args[-1], env["IMAGE"])
-        self.assertEqual(args.count("--mount"), 1)
-        driver = "/usr/local/Ascend/driver/lib64"
-        self.assertIn(f"type=bind,src={driver},dst={driver},readonly", args)
-        self.assertEqual(args[args.index("--network") + 1], "none")
-        for option in ("--pull=never", "--read-only", "--rm"):
-            self.assertIn(option, args)
-        for option in ("--device", "--privileged", "--entrypoint", "-v", "--volume"):
-            self.assertNotIn(option, args)

@@ -1,9 +1,9 @@
 """在转换容器内根据静态输入规格调用 ATC，核对 OM 文件并记录编译参数与摘要。"""
 
-import hashlib
-import json
 from pathlib import Path
 import subprocess
+
+from core.artifacts import digest, file_info, write_json
 
 
 # 首版仅支持本板芯片。输出保留 FP32，便于业务侧读取原始概率和检测头分数。
@@ -26,7 +26,7 @@ def compile_graph(source: Path, info, output: Path, image_id, version):
     manifest = output / "compile.json"
     if target.exists() or manifest.exists():
         raise FileExistsError(f"已有编译结果 {output}")
-    if hashlib.sha256(source.read_bytes()).hexdigest() != info["sha256"]:
+    if digest(source) != info["sha256"]:
         raise ValueError("编译输入与静态检查摘要不一致")
     args = arguments(source, output / name, info["spec"]["inputs"])
     print("ATC_START", name, *args)
@@ -40,9 +40,6 @@ def compile_graph(source: Path, info, output: Path, image_id, version):
             print(stream.read().decode(errors="replace"))
         raise RuntimeError(f"ATC 返回 {result.returncode}，请核对 {target.name} 和 atc.log")
     record = {"version": version, "image": image_id, "soc": SOC, "model": name, "arguments": args,
-              "onnx": info, "file": target.name, "bytes": target.stat().st_size,
-              "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
-    with manifest.open("x", encoding="utf-8") as stream:
-        json.dump(record, stream, ensure_ascii=False, indent=2)
-        stream.write("\n")
+              "onnx": info, "file": target.name, **file_info(target)}
+    write_json(manifest, record)
     return record

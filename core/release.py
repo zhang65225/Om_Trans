@@ -1,42 +1,19 @@
 """在宿主核对两套转换产物并发布带摘要的双 OM 版本，保留原始权重和已有版本。"""
 
-import hashlib
-import json
 import os
 from pathlib import Path
 import re
 import shutil
 import tempfile
 
+from core.artifacts import MODELS, check_export, check_file, check_spec, read_json, write_json
 from core.atc import SOC, arguments
-
-
-MODELS = ("tinycd", "yolo")
 
 
 def validate_version(version):
     """限制为与导出、编译入口一致的单个目录名。"""
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,62}", version):
         raise ValueError("版本号不合法")
-
-
-def read_json(path):
-    """读取本地清单，禁止通过链接换用其他版本的文件。"""
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"缺少清单或清单是链接 {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def check_file(path, record):
-    """逐块计算文件摘要，不将两套模型同时载入宿主内存。"""
-    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
-        raise ValueError(f"文件缺失、为空或是链接 {path}")
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    if path.stat().st_size != record["bytes"] or digest.hexdigest() != record["sha256"]:
-        raise ValueError(f"大小或 SHA256 不符 {path}")
 
 
 def om_path(name, version):
@@ -47,17 +24,13 @@ def om_path(name, version):
 def check_records(name, version, image, export, compile_info, spec, weight_sha):
     """交叉核对导出和编译记录，确保输入顺序、编译目标及模型来源一致。"""
     graph = compile_info["onnx"]
-    if (export["model"] != name or graph["model"] != name or compile_info["model"] != name
-            or export["file"] != f"{name}.onnx" or compile_info["file"] != f"{name}.om"
-            or export["version"] != version or compile_info["version"] != version):
-        raise ValueError(f"{name} 模型或版本不符")
-    if (export["image"] != image or compile_info["image"] != image or compile_info["soc"] != SOC
-            or export["weights"]["sha256"] != weight_sha):
-        raise ValueError(f"{name} 镜像、芯片或权重版本不符")
-    # 字典相等不能保证顺序相同，双时相输入和多尺度输出都要按位置复核。
-    for saved in (export["spec"], graph["spec"]):
-        if saved != spec or any(list(saved[k]) != list(spec[k]) for k in ("inputs", "outputs")):
-            raise ValueError(f"{name} 输入输出接口不符")
+    check_export(name, version, image, export, spec, weight_sha)
+    if (graph["model"] != name or compile_info["model"] != name
+            or compile_info["file"] != f"{name}.om" or compile_info["version"] != version):
+        raise ValueError(f"{name} 编译模型或版本不符")
+    if compile_info["image"] != image or compile_info["soc"] != SOC:
+        raise ValueError(f"{name} 编译镜像或芯片不符")
+    check_spec(name, graph["spec"], spec)
     if graph["sha256"] != export["sha256"] or graph["bytes"] != export["bytes"]:
         raise ValueError(f"{name} 编译输入与导出文件不符")
     expected = arguments(f"/artifact/{name}.onnx", f"/output/{name}", spec["inputs"])
@@ -87,7 +60,10 @@ def prepare(project, version):
 def verify(assets, version):
     """独立复核已发布的版本，只读共享目录，不依赖当前配置、原始权重或中间文件。"""
     validate_version(version)
-    manifest = read_json(assets / "om_releases" / f"{version}.json")
+    index = assets / "om_releases" / f"{version}.json"
+    if index.resolve() != assets.resolve() / index.relative_to(assets):
+        raise ValueError(f"发布清单路径含链接 {index}")
+    manifest = read_json(index)
     if (manifest["version"] != version or manifest["soc"] != SOC
             or set(manifest["models"]) != set(MODELS)):
         raise ValueError("发布清单的版本、芯片或模型集合不符")
@@ -129,6 +105,6 @@ def publish(project, assets, version):
                 check_file(dest, manifest["models"][name]["compile"])
         index.parent.mkdir(exist_ok=True)
         pending = staging / "manifest.json"
-        pending.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_json(pending, manifest)
         os.link(pending, index)
     return verify(assets, version)

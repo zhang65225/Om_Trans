@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在板端宿主启动临时容器，检查 ARM64 基础镜像能否提供模型转换所需的工具。
-# 默认检查 ATC、OPP 和 ONNX（4.9），--export-deps 检查离线 TorchVision 与导出接口（4.10）。
+# 默认检查 ATC、OPP 和 ONNX，--export-deps 检查离线 TorchVision 与导出接口。
 set -euo pipefail
 if (( $# > 1 )) || [[ $# == 1 && $1 != --export-deps ]]; then
     echo '用法：bash deploy/check_base.sh [--export-deps]' >&2
@@ -20,7 +20,7 @@ echo "BASE_IMAGE $platform $image"
 tmpfs=/tmp:rw,nosuid,nodev,size=256m
 if [[ ${1-} == --export-deps ]]; then
     # 仅挂一个已登记的 ARM64 离线包，在容器临时目录中解压，不改宿主或镜像。
-    wheel=/data/Board/Assets/offline/mindie_3_0_0/wheels/torchvision-0.24.0-cp311-cp311-manylinux_2_28_aarch64.whl
+    wheel="$(dirname -- "$(dirname -- "$here")")"/Assets/offline/mindie_3_0_0/wheels/torchvision-0.24.0-cp311-cp311-manylinux_2_28_aarch64.whl
     mount="type=bind,src=$wheel,dst=/torchvision.whl,readonly"
     # 仅此模式需要从容器私有临时目录加载已校验的 TorchVision 原生扩展 _C.so。
     tmpfs+=,exec
