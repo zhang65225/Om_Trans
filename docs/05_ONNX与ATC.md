@@ -80,3 +80,9 @@ printf 'exit=%s\n' "$?"
 在板端宿主执行 `bash stages/onnx.sh export yolo v1`。只读挂载 `Assets/models/yolo/38dbd72ef680/yolo26s-obb.pt`。首轮指定 opset 13，输入 `images` 为 `[1,3,1024,1024]`，预期输出依次为 `p3`、`p4`、`p5`，空间尺寸分别为 128×128、64×64、32×32，每路 20 个通道。导出器使用占位输入跟踪前向，无需真实影像。
 
 成功标志为 `ONNX_EXPORT_OK yolo` 和退出码 0。保留 `outputs/onnx/v1/yolo/yolo.onnx` 与 `export.json`，下一步再做独立静态检查。若失败，保留本轮目录并核对终端给出的 `logs/onnx_export_yolo_*.log`，不要用历史 ONNX 替换本次导出。
+
+**2026-12-23 板端导出通过。** 容器 `fcb54dcdfa86` 于 22:40:30 启动，22:40:41 以 0 退出并销毁。宿主复核 `outputs/onnx/v1/yolo/yolo.onnx` 为 39,108,913 字节，SHA256 为 `011bbc3312c0b69a7e6e2ac7e1a982776a1104c61209004cb4de3cbd0c36f8aa`。原始 PT 摘要与 5.2 加载记录一致，导出清单、接口配置和日志相符。历史参考 ONNX 和 TinyCD OM 的摘要均未变化。详见[导出记录](../evidence/yolo_v1_export.json)。
+
+### 6.5 YOLO26s-OBB v1 静态检查
+
+在板端宿主执行 `bash stages/onnx.sh check yolo v1`。脚本只读挂载本次导出目录，将模型实际接口与配置比对，并执行 ONNX 结构检查和形状推导。确认 `images` 连接到 `p3`、`p4`、`p5` 各路输出，输出顺序、数据类型和尺寸均符合约定。成功时出现 `ONNX_CHECK_OK yolo` 和退出码 0。该步骤不运行推理。若失败，保留日志、ONNX 和清单供排查，暂缓 ATC 编译。
