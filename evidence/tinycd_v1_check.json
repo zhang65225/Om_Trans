@@ -1,0 +1,66 @@
+{
+  "command": "bash stages/onnx.sh check tinycd v1",
+  "commit": "370c89d",
+  "started": "2026-12-23T22:33:44+08:00",
+  "finished": "2026-12-23T22:33:45+08:00",
+  "container": "762673dbe381c6aca4884db2bdcce8898f75d854298bb7ebab38668766354832",
+  "exit_code": 0,
+  "destroyed": true,
+  "source": "用户终端和宿主日志，Docker 事件确认退出及销毁。已对照 6.1 记录、导出清单和 ONNX 原文件复算摘要。",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "version": "v1",
+  "log": "logs/onnx_check_tinycd_wZcEiWTZ.log",
+  "log_sha256": "053f9c8c3cc9f10044cddf4d20add96049d299281ae6553dce6d9626616359b7",
+  "export_json_sha256": "840eeab2c663c670d0bd3b7ff556aefc0b1ac0ae62faa47654123c9aac1937e9",
+  "check": {
+    "model": "tinycd",
+    "spec": {
+      "opset": 13,
+      "inputs": {
+        "t1": [
+          1,
+          3,
+          512,
+          512
+        ],
+        "t2": [
+          1,
+          3,
+          512,
+          512
+        ]
+      },
+      "outputs": {
+        "probability": [
+          1,
+          1,
+          512,
+          512
+        ]
+      }
+    },
+    "sha256": "10f44ad34febb6051633f0b3b2f7b8d110dc7a424d107a64a056acd3903810fd",
+    "bytes": 1240984,
+    "nodes": 497,
+    "operators": {
+      "Add": 14,
+      "Concat": 8,
+      "Constant": 59,
+      "Conv": 120,
+      "GlobalAveragePool": 20,
+      "Identity": 58,
+      "InstanceNormalization": 10,
+      "Mul": 81,
+      "PRelu": 21,
+      "Reshape": 4,
+      "Resize": 3,
+      "Shape": 4,
+      "Sigmoid": 79,
+      "Slice": 8,
+      "Unsqueeze": 8
+    }
+  },
+  "operator_types": 15,
+  "result": "ONNX_CHECK_OK tinycd",
+  "inference_run": false
+}

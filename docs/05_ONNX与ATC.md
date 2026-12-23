@@ -59,4 +59,14 @@ printf 'exit=%s\n' "$?"
 
 **归一化警告。** 本次在同一镜像中检查 Torch 2.9.0+cpu 的 `_apply_instance_norm` 和传统导出器的 `symbolic_opset9.instance_norm`。前者将 `self.training or not self.track_running_stats` 传给归一化算子，后者将这个 `use_input_stats` 标志传给训练模式检查。[TinyCD](../models/tinycd/network.py) 的 10 个 `InstanceNorm2d` 层都使用 `track_running_stats=False`，评估时仍按当前输入计算均值和方差，因此出现 `instance_norm ... train=True` 提示。网络保持评估模式。
 
-只读解析本次模型，确认 10 个 `InstanceNormalization` 节点的通道数、缩放 1、偏置 0 和 FP32 精度下的 epsilon 1e-5 符合网络设置。两个输入均为 `[1,3,512,512]`，输出为 `[1,1,512,512]`。保留 v1 和警告记录，无需改变归一化行为或重新导出。下一步为 6.2 独立静态检查。算子在 ATC 上的兼容性及 OM 推理效果分别留到编译和业务验收验证。
+只读解析本次模型，确认 10 个 `InstanceNormalization` 节点的通道数、缩放 1、偏置 0 和 FP32 精度下的 epsilon 1e-5 符合网络设置。两个输入均为 `[1,3,512,512]`，输出为 `[1,1,512,512]`。保留 v1 和警告记录，无需改变归一化行为或重新导出。算子在 ATC 上的兼容性及 OM 推理效果分别留到编译和业务验收验证。
+
+### 6.2 TinyCD v1 静态检查
+
+2026-12-23 用户在宿主执行 `bash stages/onnx.sh check tinycd v1`，得到 `ONNX_CHECK_OK tinycd`。22:33:45 Docker 事件确认容器 `762673dbe381` 以 0 退出并销毁。[检查记录](../evidence/tinycd_v1_check.json)与 6.1 的 ONNX、导出清单及配置一致。完整图检查与形状推导通过，两期输入均连接到输出 `probability`。15 类算子合计 497 个节点，其中包括 120 个 Conv、10 个 InstanceNormalization 和 3 个 Resize。该结果只覆盖静态图。
+
+### 6.3 TinyCD v1 编译
+
+在板端宿主执行 `bash stages/atc.sh tinycd v1`。脚本只读挂载 `outputs/onnx/v1/tinycd/`，再次核对摘要和接口。编译目标为 Ascend310P1，按 NCHW 顺序传入单个双输入参数 `--input_shape=t1:1,3,512,512;t2:1,3,512,512`，输出类型为 FP32。
+
+看到 `ATC_START` 后，详细输出写入 `outputs/om/v1/tinycd/atc.log`。完成时应有 `ATC_COMPILE_OK tinycd`、退出码 0、非空的 `tinycd.om` 和 `compile.json`。失败时保留整个目录及宿主日志，先核查第一条编译异常，避免重复创建同名目录。该步骤不执行 OM。
