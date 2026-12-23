@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "soc": "Ascend310P1",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "logs": [
+    {
+      "path": "logs/release_publish_J1XoDtOz.log",
+      "modified": "2026-12-23T22:59:35.217117+08:00",
+      "sha256": "7f2845fb3909f2da8e86111565c0271968113b0164076e89a1561ce8f5f99d23",
+      "bytes": 274,
+      "result": "RELEASE_PUBLISH_OK v1"
+    },
+    {
+      "path": "logs/release_verify_wGab09r4.log",
+      "modified": "2026-12-23T22:59:35.381117+08:00",
+      "sha256": "ba47fecf56fe5bef9a03f6a6eb057d5fde1e0275d5a8da8490ddc9ae44311941",
+      "bytes": 273,
+      "result": "RELEASE_VERIFY_OK v1"
+    }
+  ],
+  "manifest": {
+    "path": "../Assets/models/om_releases/v1.json",
+    "modified": "2026-12-23T22:59:35.173117+08:00",
+    "sha256": "883853077ef348205abec58f7e8f27dcbb99a1d97d7167f079b7117b732d048c",
+    "bytes": 6276
+  },
+  "models": {
+    "tinycd": {
+      "path": "tinycd/om_v1/tinycd.om",
+      "sha256": "95c470d1bd3040e664a2c867c90c78bacfd1b2faf50012d805021145e427610e",
+      "bytes": 3458352
+    },
+    "yolo": {
+      "path": "yolo/om_v1/yolo.om",
+      "sha256": "efafd34be786a963a3b194f664294ed4a78ea8b93d498471c7005278d5334e28",
+      "bytes": 21475331
+    }
+  },
+  "matches_local_outputs": true,
+  "inference_run": false
+}
