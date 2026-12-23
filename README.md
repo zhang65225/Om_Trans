@@ -4,7 +4,7 @@
 
 [工程文件与功能](#宿主工程结构) · [环境搭建流程](#转换环境搭建流程) · [镜像与挂载](#镜像与挂载) · [本板复查](#本板复查) · [模型转换流程](#转换方法)
 
-> **当前进度 · 2026-12-23**　独立转换镜像已导入并通过自检，5.1 两份权重检查通过。5.2 严格加载已通过容器内开发测试，下一步在板端运行 [5.2 阶段入口](docs/04_网络结构与加载.md)。ONNX 导出、ATC 编译和 OM 发布待实现。
+> **当前进度 · 2026-12-23**　5.1 权重检查、[5.2 严格加载](evidence/networks_20261223.json)和 5.3 ONNX 接口自测已通过。下一步在板端执行 [5.4 ATC 小图编译](docs/05_ONNX与ATC.md#54-atc-小图编译)。两个业务模型尚未实际导出、编译或发布。
 
 ## 宿主工程结构
 
@@ -13,16 +13,24 @@
 ```text
 /data/Board/Om_Converter/
 ├── README.md                           项目导航、搭建流程与当前进度
+├── AGENTS.md                           本仓库脚本说明规范
 ├── .gitignore                          排除权重、依赖、运行日志和生成物
 ├── stages/                             板端分步入口
 │   ├── check_weights.sh                宿主调度容器、只读挂载、保存日志并传递退出码
 │   ├── check_weights.py                5.1 列出挂载文件并静态检查两份权重
-│   └── check_networks.py               5.2 构建两个网络，严格加载并报告参数量
+│   ├── check_networks.py               5.2 构建两个网络，严格加载并报告参数量
+│   ├── onnx.sh                         宿主按模型调度导出、静态检查和接口自测
+│   ├── run_onnx.py                     容器内选择导出或检查并打印结果
+│   ├── atc.sh                          宿主挂载驱动库，隔离自测和正式编译目录
+│   └── run_atc.py                      容器内生成自测图或检查正式输入并编译
 ├── config/                             输入版本配置
-│   └── weights.json                    两份权重的相对路径、SHA256 和结构标记
+│   ├── weights.json                    两份权重的相对路径、SHA256 和结构标记
+│   └── onnx.json                       ONNX 算子集版本和有序输入输出规格
 ├── core/                               两个模型共用的检查与加载逻辑
 │   ├── weights.py                      核对文件摘要、ZIP 存储块和 pickle 指令标记
-│   └── networks.py                     构建网络，核对状态字典并严格加载参数
+│   ├── networks.py                     构建网络，核对状态字典并严格加载参数
+│   ├── onnx_graph.py                   导出单文件图并核对清单、结构和接口
+│   └── atc.py                          生成 ATC 参数、检查 OM 并保存编译清单
 ├── models/                             可编辑的网络实现
 │   ├── tinycd/                         双时相变化检测
 │   │   └── network.py                  共享 B4 骨干、双时相特征混合、掩膜解码
@@ -42,21 +50,26 @@
 │   ├── test_build_image.py             验证离线构建、归档一致性和镜像启动参数
 │   ├── test_check_base.py              模拟 ATC 与 Docker，验证基础环境检查
 │   ├── test_check_weights.py           验证权重标记、挂载边界、日志和失败退出码
-│   └── test_networks.py                容器内验证原件加载、B4 结构和异常拒绝
+│   ├── test_networks.py                容器内验证原件加载、B4 结构和异常拒绝
+│   ├── test_onnx.py                    用无参数测试图验证导出和静态检查
+│   ├── test_onnx_stage.py              模拟宿主调度，验证挂载、退出码和版本隔离
+│   └── test_atc.py                     验证自测图及模拟编译的成功和失败处理
 ├── evidence/                           纳入版本管理的实测记录
 │   ├── converter_8.5.1-rc1.json        镜像 ID、归档摘要、层信息和板端自检结果
-│   └── weights_20261223.json           两份权重的摘要、结构标记和容器退出记录
+│   ├── weights_20261223.json           两份权重的摘要、结构标记和容器退出记录
+│   └── networks_20261223.json          严格加载实测、参数量和容器退出记录
 ├── docs/                               分步操作手册
 │   ├── 00_目录说明.md                  资产路径和输入版本
 │   ├── 01_基础环境.md                  4.9～4.10 基础工具、导出依赖与排错
 │   ├── 02_转换镜像.md                  4.11～4.12 构建、复核、导入与自检
 │   ├── 03_权重检查.md                  5.1 权重静态检查与结果判读
-│   └── 04_网络结构与加载.md            5.2 网络来源、结构差异与严格加载
+│   ├── 04_网络结构与加载.md            5.2 网络来源、结构差异与严格加载
+│   └── 05_ONNX与ATC.md                 5.3～5.4 工具检查及后续分模型转换命令
 ├── releases/8.5.1-rc1/                 本地离线发布目录，不入 Git
 │   ├── converter.tar                   可供 Docker 导入的完整镜像归档
 │   └── image.json                      构建时生成的配套摘要与版本清单
 ├── logs/                               宿主按次保存检查日志，不入 Git
-└── outputs/                            宿主工作目录，预留 ONNX 和 OM 产物，不入 Git
+└── outputs/                            存放编译自测、ONNX 和 OM 产物，不入 Git
 ```
 
 原始权重和离线安装包保存在与工程同级的 `/data/Board/Assets/`，见[输入版本与路径](docs/00_目录说明.md)。首次检出可在工程根目录执行 `mkdir -p outputs logs`。
@@ -73,7 +86,9 @@
 | [4.11 离线构建](docs/02_转换镜像.md#411-离线构建与核验) | 用宿主 `deploy.build_image` 读取原始 tar，复用 14 层，追加独立转换层，生成 `converter.tar` 和 `image.json`，逐字节复核 | `CONVERTER_ARCHIVE_OK`，共 15 层 |
 | [4.12 导入自检](docs/02_转换镜像.md#412-宿主导入与自检) | 首次用 `docker image load` 导入，随后运行 `bash deploy/check_image.sh` 核对完整 ID 和镜像默认入口 | `CONVERTER_IMAGE_OK`，退出码 0，临时容器已销毁 |
 | [5.1 权重检查](docs/03_权重检查.md) | 只读挂载两份原件，核对 SHA256、存储块和模型标记 | `WEIGHTS_OK models=2`，退出码 0 |
-| [5.2 严格加载](docs/04_网络结构与加载.md) | 用本地网络核对参数名、形状和 YOLO 层间连接，不执行前向 | 容器单测通过，TinyCD 279 个状态项，YOLO 792 个状态项。阶段入口待执行 |
+| [5.2 严格加载](docs/04_网络结构与加载.md) | 用本地网络核对参数名、形状和 YOLO 层间连接，不执行前向 | 板端通过，TinyCD 279 个状态项，YOLO 792 个状态项，退出码 0 |
+| [5.3 ONNX 自测](docs/05_ONNX与ATC.md#53-onnx-接口自测) | 无参数测试图验证双输入和三输出接口、摘要及异常处理 | 5 项通过，`ONNX_SELFTEST_OK` |
+| [5.4 ATC 小图](docs/05_ONNX与ATC.md#54-atc-小图编译) | 向 Ascend310P1 编译单节点 ReLU 图，保留日志和 OM | 模拟编译和小图静态检查通过，待实际编译 |
 
 ### 本次排错记录
 
@@ -81,7 +96,7 @@
 |---|---|
 | ONNX 检查通过，ATC 子进程仍以 127 退出 | `atc.bin` 缺少 `libascend_hal.so`。将宿主 `/usr/local/Ascend/driver/lib64` 只读挂载到容器同一路径，仅给 ATC 子进程前置该库路径，保留镜像内的 CANN。复测通过 |
 | 基础镜像显示 TorchVision 0.16.0，试用 0.24.0 时注册 `torchvision::nms` 失败 | 临时目录限制了 `_C.so` 加载。仅在 4.10 为私有 `/tmp` 允许执行，保留 `nosuid,nodev` 和 256 MiB 上限。独立镜像直接从 `vendor/` 加载核验过的 0.24.0 |
-| 未安装 `onnxscript` 和 `onnx-ir` | 已验证传统导出接口可用。首轮导出计划显式指定 `dynamo=False`，两套模型的实际导出与编译仍需验证 |
+| 未安装 `onnxscript` 和 `onnx-ir` | 无参数测试图已用传统导出接口通过自测。当前导出显式指定 `dynamo=False`，两套模型的实际导出与编译仍需验证 |
 
 ## 镜像与挂载
 
@@ -97,9 +112,11 @@
 ├── config/                             只读挂载权重版本配置
 ├── core/                               只读挂载本阶段使用的公共模块
 ├── stages/                             只读挂载本阶段的 Python 入口
-└── models/                             5.2 只读挂载两套网络源码
+└── models/                             严格加载和导出时只读挂载网络实现
 
-/weights/                               从宿主 Assets/models/ 只读挂载两份权重
+/weights/                               检查或导出时只读挂载所需原件
+/artifact/                              导出写入，检查和编译只读挂载
+/output/                                ATC 独立编译目录，挂载到宿主 outputs/
 ```
 
 开发时修改网络和阶段代码后，下次启动即可读取。不要把整个仓库挂到 `/opt/om_converter`，以免遮住镜像入口和依赖。修改固化脚本或依赖时需发布新镜像版本并同步更新[镜像 ID 校验](deploy/converter_image.sh)。
@@ -121,6 +138,12 @@ bash stages/check_weights.sh
 
 # 5.2 严格加载，预期 NETWORKS_OK models=2 strict=1 forward=0
 bash stages/check_weights.sh --networks
+
+# 5.3 ONNX 接口自测，预期 ONNX_SELFTEST_OK
+bash stages/onnx.sh selftest
+
+# 5.4 编译独立小图，预期 ATC_SMOKE_OK smoke
+bash stages/atc.sh smoke
 printf 'exit=%s\n' "$?"
 ```
 
@@ -149,7 +172,7 @@ bash deploy/check_image.sh
 
 ## 转换方法
 
-TinyCD 使用双输入和单通道变化概率输出，YOLO 使用单输入和三路旋转框检测输出。两个模型计划共用 ONNX 静态检查、ATC 编译和版本发布流程。历史 YOLO ONNX 仅供参考。
+TinyCD 使用双输入和单通道变化概率输出，YOLO 使用单输入和三路旋转框检测输出。两个模型共用[导出、静态检查和 ATC 编译入口](docs/05_ONNX与ATC.md#第-6-阶段按模型转换)，版本发布待实现。历史 YOLO ONNX 仅供参考。
 
 ```mermaid
 flowchart TB

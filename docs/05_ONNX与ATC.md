@@ -1,0 +1,53 @@
+# ONNX 导出、静态检查与 ATC 编译
+
+以下命令在板端宿主 `/data/Board/Om_Converter` 用 Bash 执行。各入口核对转换镜像的完整 ID，临时容器禁网、根目录只读，不映射 NPU。5.3 和 5.4 使用小型测试图。真实权重只在第 6 阶段导出时按模型只读挂载。
+
+## 5.3 ONNX 接口自测
+
+```bash
+cd /data/Board/Om_Converter
+bash stages/onnx.sh selftest
+printf 'exit=%s\n' "$?"
+```
+
+2026-12-23 已通过，见 `logs/onnx_selftest_tools_5FdQqfwx.log`。Torch 2.9.0+cpu、ONNX 1.21.0，两个 `ONNX_INTERFACE_OK`、5 项测试通过、`ONNX_SELFTEST_OK`，退出码 0。测试图只存于容器临时目录。Torch 的旧导出接口弃用提示已记录，当前镜像沿用 `dynamo=False`。
+
+[配置](../config/onnx.json)按模型指定 `opset`、`inputs`、`outputs`。首版选择 opset 13，沿用原 YOLO 导出器的版本，两个网络的实际兼容性分别验证。输入输出均为静态 FP32 NCHW，字段排列顺序对应网络的位置参数、输出顺序和 ATC 输入顺序。
+
+| 模型 | 输入 | 输出 |
+|---|---|---|
+| TinyCD | `t1`、`t2` 各为 `[1,3,512,512]` | `probability` 为 `[1,1,512,512]` |
+| YOLO26s-OBB | `images` 为 `[1,3,1024,1024]` | `p3`、`p4`、`p5` 均为 20 通道，空间大小分别为 128×128、64×64、32×32 |
+
+[接口测试](../tests/test_onnx.py)用无参数的双输入差分图和三输出池化图验证导出器与检查器。检查覆盖有序接口、数据类型、维度、输入连接、文件摘要和清单来源。真实模型的算子支持、数值和性能另验。
+
+## 5.4 ATC 小图编译
+
+当前由用户在板端执行。脚本用 [ONNX 小图生成器](../stages/run_atc.py) 创建单个 ReLU 节点，输入 `image` 和输出 `result` 都是 `[1,3,16,16]`。通过静态检查后，调用镜像内的 ATC 编译成 `smoke.om`。无需业务权重、影像数据、常驻服务或设备锁。
+
+```bash
+cd /data/Board/Om_Converter
+bash stages/atc.sh smoke
+printf 'exit=%s\n' "$?"
+```
+
+- 预期依次出现 `CONVERTER_ID_OK`、`ATC_INPUT_OK smoke`、`ATC_START smoke`、`ATC_SMOKE_OK smoke bytes=… sha256=…`，退出码 0。
+- 宿主每次新建 `outputs/atc_smoke_XXXXXXXX/`，其中保存 `smoke.onnx`、`atc.log`、`smoke.om` 和成功后生成的 `compile.json`。终端显示的 `logs/atc_smoke_*.log` 记录整体流程。
+- 若失败，保留输出目录，查看终端第一条错误与本次 `atc.log`。出现 HAL 加载错误时先核对[驱动库挂载](01_基础环境.md)。编译器退出非零、文件缺失或为空都会阻止写入成功清单。小图通过只证明工具链能完成该图的编译。
+- 开发测试已核对小图结构，模拟 ATC 验证双输入参数、退出失败、缺失产物、摘要变化和防覆盖。真实 ATC 小图编译待板端验证。
+
+## 第 6 阶段按模型转换
+
+下列命令展示后续正式操作顺序，版本号 `v1` 为示例。每步核对成功标志及退出码后再执行下一步。版本号由小写字母或数字开头，可包含点、下划线和连字符，最长 63 个字符。两个模型可使用同一版本号，产物分目录存放。
+
+| 操作 | TinyCD | YOLO26s-OBB | 成功标志 |
+|---|---|---|---|
+| 导出 | `bash stages/onnx.sh export tinycd v1` | `bash stages/onnx.sh export yolo v1` | `ONNX_EXPORT_OK` |
+| 静态检查 | `bash stages/onnx.sh check tinycd v1` | `bash stages/onnx.sh check yolo v1` | `ONNX_CHECK_OK` |
+| 编译 | `bash stages/atc.sh tinycd v1` | `bash stages/atc.sh yolo v1` | `ATC_COMPILE_OK` |
+
+1. [导出](../stages/onnx.sh)重新核对权重摘要，严格加载本地网络。Torch 导出器使用零值占位张量跟踪前向，生成单文件 ONNX。没有额外的样本推理或计时。输出在 `outputs/onnx/<版本>/<模型>/`，含 `<模型>.onnx` 和 `export.json`，记录环境、接口、原件信息和摘要。
+2. [静态检查](../core/onnx_graph.py)只读挂载导出目录，核对清单及摘要，使用 ONNX 完整检查和形状推导，检查每个输出到各输入的连接，打印节点数和算子统计。不运行 ONNX Runtime。
+3. [编译](../stages/atc.sh)开始前再次检查同一份 ONNX。[ATC 参数](../core/atc.py)固定 ONNX 框架编号 5、NCHW、FP32 输出和 Ascend310P1，输入形状从配置生成。双输入通过一个 `--input_shape` 参数传递。只读挂载宿主驱动库，沿用镜像入口为 ATC 子进程设置 HAL 搜索路径。产物在 `outputs/om/<版本>/<模型>/`，包括 OM、编译日志和含参数及文件摘要的 `compile.json`。
+
+每次导出和编译独占新目录，失败保留现场。导出失败时用新版本重做，检查可只读重复执行。编译失败需保留原目录并安排新的转换版本。OM 版本发布和 RDC300I 真机推理验收另行进行。

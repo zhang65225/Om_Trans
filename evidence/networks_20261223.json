@@ -1,0 +1,35 @@
+{
+  "time": "2026-12-23T22:13:07+08:00",
+  "command": "bash stages/check_weights.sh --networks",
+  "log": "logs/check_networks_G6qOU8EK.log",
+  "log_sha256": "7d4e81a52c2d02d82798175b8c58943ad38cc68ee01193d1a984d36d0eee88ff",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "container": "69aca9e2e9ee9a5d6228e5d01c3483ee0bb1ca2e57b63a664ba3b1d761de75f2",
+  "exit_code": 0,
+  "destroyed": true,
+  "source": "用户终端与检查日志，宿主 Docker 事件确认退出码和销毁状态",
+  "torch": "2.9.0+cpu",
+  "networks": {
+    "tinycd": {
+      "backbone": "efficientnet_b4.features[0:4]",
+      "sha256": "8c9c26fce0960c73063f529334c4ca96ff885fc43b66a69777557d5e06dba5f5",
+      "state_keys": 279,
+      "parameters": 285128
+    },
+    "yolo": {
+      "layers": 24,
+      "module_paths": 618,
+      "head": "OBB26",
+      "strides": [
+        8,
+        16,
+        32
+      ],
+      "classes": 15,
+      "sha256": "38dbd72ef6804f9bbbea7ad20f486e6ca6e093c8cd9bc857207a846565bd6e0b",
+      "state_keys": 792,
+      "parameters": 10531832
+    }
+  },
+  "result": "NETWORKS_OK models=2 strict=1 forward=0"
+}

@@ -17,11 +17,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("/weights"), help="原始权重根目录")
     parser.add_argument("--list-files", action="store_true", help="宿主只输出两份权重的相对路径供挂载")
+    parser.add_argument("--model", choices=("tinycd", "yolo"), help="仅配合 --list-files 为导出选择单份原件")
     args = parser.parse_args()
+    if args.model and not args.list_files:
+        parser.error("--model 必须配合 --list-files 使用")
     config = Path(__file__).resolve().parents[1] / "config" / "weights.json"
     try:
         specs = json.loads(config.read_text(encoding="utf-8"))
-        models = ("tinycd", "yolo")
+        models = (args.model,) if args.model else ("tinycd", "yolo")
         if args.list_files:
             for model in models:
                 name = specs[model]["file"]
