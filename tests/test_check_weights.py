@@ -76,6 +76,24 @@ esac
         self.assertEqual(sum("dst=/weights/" in arg for arg in mounts), 2)
         log, = (self.folder / "logs").glob("*.log")
         self.assertIn("failed", log.read_text())
+        # 5.2 继续使用同一镜像和两份权重，额外挂载本地模型实现，允许导入镜像里的 Torch。
+        result = subprocess.run(cmd + ["--networks"], cwd=self.folder, env=env, capture_output=True)
+        self.assertEqual(result.returncode, 42, result.stderr)
+        args = (self.folder / "args").read_text().splitlines()
+        self.assertEqual(args[-4:], [image, "python3", "-m", "stages.check_networks"])
+        self.assertEqual(args[args.index("--network") + 1], "none")
+        self.assertFalse({"--device", "--privileged", "--entrypoint"} & set(args))
+        mounts = [arg for arg in args if arg.startswith("type=bind,")]
+        self.assertEqual(len(mounts), 9)
+        for mount in mounts:
+            self.assertTrue(mount.endswith(",readonly"))
+            if "dst=/opt/om_converter/" in mount:
+                item = mount.split("dst=/opt/om_converter/")[1].split(",")[0]
+                self.assertTrue((ROOT / item).is_file(), item)
+        self.assertEqual(sum("dst=/weights/" in arg for arg in mounts), 2)
+        self.assertEqual(len(list((self.folder / "logs").glob("check_networks_*.log"))), 1)
+        bad = subprocess.run(cmd + ["--bad"], cwd=self.folder, env=env, capture_output=True)
+        self.assertEqual(bad.returncode, 2)
         # 恶意路径不得进入 Docker 参数。
         config = self.folder / "config/weights.json"
         specs = json.loads(config.read_text())

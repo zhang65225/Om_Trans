@@ -1,0 +1,42 @@
+{
+  "time": "2026-12-23T18:00:39+08:00",
+  "command": "bash stages/check_weights.sh",
+  "log": "logs/check_weights_FXreSLJ2.log",
+  "log_sha256": "fce65a191b69adbbaa75fe2d1bcc607ac0b318daeff1f47bc4a4216d4502f1d6",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "container": "94d7cc42f9a8151a7011929a22723c27f099ac9fb4f76ba437db791bf7449a2f",
+  "exit_code": 0,
+  "destroyed": true,
+  "source": "用户终端、宿主日志、Docker 退出和销毁事件及宿主静态复核",
+  "weights": {
+    "tinycd": {
+      "file": "tinycd/8c9c26fce096/lyz_512_scratch.pth",
+      "sha256": "8c9c26fce0960c73063f529334c4ca96ff885fc43b66a69777557d5e06dba5f5",
+      "bytes": 1276499,
+      "storage_blocks": 279,
+      "keys": [
+        "_backbone.0.0.weight",
+        "_classify._linears.2.0.weight"
+      ],
+      "globals": [
+        "collections OrderedDict",
+        "torch._utils _rebuild_tensor_v2"
+      ]
+    },
+    "yolo": {
+      "file": "yolo/38dbd72ef680/yolo26s-obb.pt",
+      "sha256": "38dbd72ef6804f9bbbea7ad20f486e6ca6e093c8cd9bc857207a846565bd6e0b",
+      "bytes": 21701632,
+      "storage_blocks": 797,
+      "keys": [
+        "model"
+      ],
+      "globals": [
+        "ultralytics.nn.tasks OBBModel",
+        "ultralytics.nn.modules.head OBB26"
+      ]
+    }
+  },
+  "result": "WEIGHTS_OK models=2",
+  "model_loaded": false
+}
