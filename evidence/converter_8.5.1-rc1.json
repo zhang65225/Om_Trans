@@ -1,0 +1,31 @@
+{
+  "tag": "om-converter:8.5.1-rc1",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "base": "sha256:0e7a79ee79783f60c1ec661a47ecd96234b4c62c3a264a3a8f357cb15e865992",
+  "base_archive_sha256": "79425efe3679c89b06af757977e6c476e16f844b9cb7eb437e407a1226edff5e",
+  "layer": "sha256:79ab64a6fac476e10eb6146e7fbf25a3a1c20a974d47fd4f32e875bb1ae2443e",
+  "layer_bytes": 7987200,
+  "wheel_sha256": "bbd63bf4ebff84c48c50123eba90526cc9f794fe45bc9f5dd07cec19e8c62bce",
+  "archive_bytes": 6694389760,
+  "sha256": "bd2e844e48bebf699dbcac57dfb1188302ffc455263909371e3c3cd16ac3b803",
+  "platform": "linux/arm64",
+  "base_layers_compared": 14,
+  "layers": 15,
+  "script_files": 3,
+  "wheel_files": 200,
+  "workdir": "/opt/om_converter",
+  "entrypoint": [
+    "/bin/bash",
+    "/opt/om_converter/deploy/entry.sh"
+  ],
+  "cmd": [
+    "check"
+  ],
+  "probe": {
+    "date": "2026-12-23",
+    "method": "基础镜像只读挂载转换层，复用候选配置中的入口、工作目录和 Python 环境变量",
+    "result": "CONVERTER_IMAGE_OK",
+    "exit_code": 0,
+    "imported_at_probe": false
+  }
+}

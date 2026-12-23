@@ -24,9 +24,15 @@ def prepare_vendor(wheel, vendor):
 
 def main():
     """核对 TorchVision 扩展、TinyCD 骨干接口和备用 ONNX 导出路径。"""
-    vendor = Path("/tmp/vendor")
-    prepare_vendor(Path("/torchvision.whl"), vendor)
-    sys.path.insert(0, str(vendor))
+    if sys.argv[1:] == ["--installed"]:
+        # 候选镜像必须通过固化的 PYTHONPATH 选中 0.24.0，不能从挂载的 wheel 补装。
+        vendor = Path("/opt/om_converter/vendor")
+    elif len(sys.argv) == 1:
+        vendor = Path("/tmp/vendor")
+        prepare_vendor(Path("/torchvision.whl"), vendor)
+        sys.path.insert(0, str(vendor))
+    else:
+        raise SystemExit("仅支持无参数离线包检查或 --installed 镜像检查")
     import torch
     import torch.onnx
     import torchvision
@@ -34,8 +40,9 @@ def main():
     from torch.onnx import utils
 
     print("TORCH", torch.__version__, "TORCHVISION", torchvision.__version__, torchvision.__file__)
-    if not Path(torchvision.__file__).resolve().is_relative_to(vendor):
-        raise RuntimeError("TorchVision 未从本次离线包导入")
+    if (not Path(torchvision.__file__).resolve().is_relative_to(vendor)
+            or torchvision.__version__.split("+")[0] != "0.24.0"):
+        raise RuntimeError(f"应从 {vendor} 导入 TorchVision 0.24.0")
     if torch.__version__.split("+")[0] != "2.9.0" or "torch_npu" in sys.modules:
         raise RuntimeError("请核对基础镜像中的 Torch 版本及后端自动加载设置")
     _assert_has_ops()

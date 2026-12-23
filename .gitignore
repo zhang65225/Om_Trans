@@ -3,6 +3,7 @@
 /logs/
 /assets/
 /offline/
+/releases/
 .venv/
 venv/
 __pycache__/
