@@ -27,5 +27,24 @@
     "result": "CONVERTER_IMAGE_OK",
     "exit_code": 0,
     "imported_at_probe": false
+  },
+  "docker_check": {
+    "time": "2026-12-23T17:29:15+08:00",
+    "source": "用户自检输出及宿主 docker image inspect、system df -v、events",
+    "container": "5fd9581250fb88d19c506626c6dfb0702d715ab952f9c5faec308a5b2c1f34ce",
+    "image_id_matches": true,
+    "shared_layers": 14,
+    "last_layer_matches": true,
+    "shared_bytes": 19036711095,
+    "size_bytes": 19044534060,
+    "unique_bytes": 7822965,
+    "torch": "2.9.0+cpu",
+    "torchvision": "0.24.0",
+    "torchvision_path": "/opt/om_converter/vendor/torchvision/__init__.py",
+    "onnx": "1.21.0",
+    "atc": "/usr/local/Ascend/cann-8.5.1/aarch64-linux/bin/atc",
+    "result": "CONVERTER_IMAGE_OK",
+    "exit_code": 0,
+    "destroyed": true
   }
 }
