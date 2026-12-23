@@ -1,0 +1,30 @@
+{
+  "command": "bash stages/release.sh check v1",
+  "time": "2026-12-23T22:54:22.425117+08:00",
+  "commit": "caddc37",
+  "log": "logs/release_check_XLUD7E4x.log",
+  "log_sha256": "a1ef4d99d708fc9dad11ebc0ebc57375b06857b894ff73de07ce56822dd6ab76",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "soc": "Ascend310P1",
+  "version": "v1",
+  "models": {
+    "tinycd": {
+      "path": "tinycd/om_v1/tinycd.om",
+      "bytes": 3458352,
+      "sha256": "95c470d1bd3040e664a2c867c90c78bacfd1b2faf50012d805021145e427610e",
+      "onnx_sha256": "10f44ad34febb6051633f0b3b2f7b8d110dc7a424d107a64a056acd3903810fd",
+      "weight_sha256": "8c9c26fce0960c73063f529334c4ca96ff885fc43b66a69777557d5e06dba5f5"
+    },
+    "yolo": {
+      "path": "yolo/om_v1/yolo.om",
+      "bytes": 21475331,
+      "sha256": "efafd34be786a963a3b194f664294ed4a78ea8b93d498471c7005278d5334e28",
+      "onnx_sha256": "011bbc3312c0b69a7e6e2ac7e1a982776a1104c61209004cb4de3cbd0c36f8aa",
+      "weight_sha256": "38dbd72ef6804f9bbbea7ad20f486e6ca6e093c8cd9bc857207a846565bd6e0b"
+    }
+  },
+  "result": "RELEASE_CHECK_OK v1",
+  "exit_code": 0,
+  "published_at_check": false,
+  "inference_run": false
+}

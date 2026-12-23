@@ -4,7 +4,7 @@
 
 [工程文件与功能](#宿主工程结构) · [环境搭建流程](#转换环境搭建流程) · [镜像与挂载](#镜像与挂载) · [本板复查](#本板复查) · [模型转换流程](#转换方法)
 
-> **当前进度 · 2026-12-23**　TinyCD v1 已编译，[6.5 YOLO26s-OBB v1 静态检查](docs/05_ONNX与ATC.md#65-yolo26s-obb-v1-静态检查)通过。下一步为 6.6 YOLO ATC 编译。尚未发布双模型或执行 OM 推理。
+> **当前进度 · 2026-12-23**　TinyCD 和 [YOLO26s-OBB](docs/05_ONNX与ATC.md#66-yolo26s-obb-v1-编译) 的 v1 OM 均已编译，[双模型发布前检查](evidence/release_v1_check.json)通过。下一步为 6.7 写入共享目录并独立复核。尚未发布或执行 OM 推理。
 
 ## 宿主工程结构
 
@@ -67,7 +67,9 @@
 │   ├── tinycd_v1_check.json            TinyCD v1 静态检查、接口和算子统计
 │   ├── tinycd_v1_compile.json          TinyCD v1 编译记录、OM 摘要和设备探测诊断
 │   ├── yolo_v1_export.json             YOLO v1 导出记录、原始权重和产物摘要
-│   └── yolo_v1_check.json              YOLO v1 静态检查、三路输出和算子统计
+│   ├── yolo_v1_check.json              YOLO v1 静态检查、三路输出和算子统计
+│   ├── yolo_v1_compile.json            YOLO v1 编译记录、OM 摘要和设备探测诊断
+│   └── release_v1_check.json           双模型发布前检查结果及目标相对路径
 ├── docs/                               分步操作手册
 │   ├── 00_目录说明.md                  资产路径和输入版本
 │   ├── 01_基础环境.md                  4.9～4.10 基础工具、导出依赖与排错
@@ -100,7 +102,7 @@
 | [5.2 严格加载](docs/04_网络结构与加载.md) | 用本地网络核对参数名、形状和 YOLO 层间连接，不执行前向 | 板端通过，TinyCD 279 个状态项，YOLO 792 个状态项，退出码 0 |
 | [5.3 ONNX 自测](docs/05_ONNX与ATC.md#53-onnx-接口自测) | 无参数测试图验证双输入和三输出接口、摘要及异常处理 | 5 项通过，`ONNX_SELFTEST_OK` |
 | [5.4 ATC 小图](docs/05_ONNX与ATC.md#54-atc-小图编译) | 编译目标为 Ascend310P1 的单节点 ReLU 图 | `ATC_SMOKE_OK`，14,802 字节，退出码 0 |
-| [5.5 版本发布](docs/06_双模型版本发布.md) | 核对两个模型的转换记录，按版本交付到 Assets | 临时目录模拟发布通过，真实交付待第 6 阶段执行 |
+| [5.5 版本发布](docs/06_双模型版本发布.md) | 核对两个模型的转换记录，按版本交付到 Assets | 临时目录模拟发布及 v1 实际产物检查通过，待正式发布 |
 
 ### 本次排错记录
 
@@ -137,11 +139,11 @@
 
 ## 本板复查
 
-**当前下一步 · 6.6**　在板端宿主编译 YOLO v1。脚本只读挂载 ONNX 目录，重新核对清单和实际接口，在 `outputs/om/v1/yolo/` 保存编译结果。预期出现 `ATC_COMPILE_OK yolo` 且退出码为 0。
+**当前下一步 · 6.7**　已得到 `RELEASE_CHECK_OK v1`。以下命令由用户在宿主执行，先将两份 OM 和发布清单写入 `/data/Board/Assets/models/`，成功后独立复核。预期出现 `RELEASE_PUBLISH_OK v1`、`RELEASE_VERIFY_OK v1` 且退出码为 0。若已发布，仅运行 [verify](docs/06_双模型版本发布.md#独立复核)。
 
 ```bash
 cd /data/Board/Om_Converter
-bash stages/atc.sh yolo v1
+bash stages/release.sh publish v1 && bash stages/release.sh verify v1
 printf 'exit=%s\n' "$?"
 ```
 

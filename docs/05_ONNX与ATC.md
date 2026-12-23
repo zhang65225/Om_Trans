@@ -94,3 +94,7 @@ printf 'exit=%s\n' "$?"
 在板端宿主执行 `bash stages/atc.sh yolo v1`。ATC 目标为 Ascend310P1，输入为 `images:1,3,1024,1024`，布局 NCHW，输出类型 FP32。脚本将本轮文件独立写入 `outputs/om/v1/yolo/`，保留 TinyCD 目录。
 
 看到 `ATC_START yolo` 后，详细输出写入本轮 `atc.log`。成功时应出现 `ATC_COMPILE_OK yolo`，退出码为 0，目录中应有非空的 `yolo.om` 和 `compile.json`。失败时保留日志和目录。通过后再执行[双模型发布前检查](06_双模型版本发布.md#发布前检查)，不自动发布或切换业务配置。
+
+**2026-12-23 板端编译通过。** 容器 `a9dbf39e3455` 在 22:51:35 启动，22:53:30 以 0 退出并销毁。宿主复核 `outputs/om/v1/yolo/yolo.om` 为 21,475,331 字节，SHA256 为 `efafd34be786a963a3b194f664294ed4a78ea8b93d498471c7005278d5334e28`。输入清单、参数和摘要与 6.4 导出、6.5 静态检查及本轮配置一致。详见[编译记录](../evidence/yolo_v1_compile.json)。
+
+编译时未映射设备。与 TinyCD 编译相同，日志中有 206 行 DRV 和 1 行 ATRACE 错误，涉及设备和平台信息查询。末尾记录 `ATC run success`。保留本轮诊断，未执行 OM 加载或推理。两份 OM 均已通过[发布前检查](06_双模型版本发布.md#发布前检查)。
