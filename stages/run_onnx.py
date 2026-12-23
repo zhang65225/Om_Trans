@@ -14,13 +14,14 @@ def main():
     parser.add_argument("action", choices=("export", "check"))
     parser.add_argument("model", choices=("tinycd", "yolo"))
     parser.add_argument("image_id")
+    parser.add_argument("version")
     args = parser.parse_args()
     config = Path(__file__).resolve().parents[1] / "config"
     try:
         if args.action == "export":
-            record = export_model(args.model, Path("/artifact"), config, Path("/weights"), args.image_id)
+            record = export_model(args.model, Path("/artifact"), config, Path("/weights"), args.image_id, args.version)
         else:
-            record = check_model(args.model, Path("/artifact"), config, args.image_id)
+            record = check_model(args.model, Path("/artifact"), config, args.image_id, args.version)
     except Exception as exc:
         print("ONNX_FAILED", args.action, args.model, type(exc).__name__, exc, file=sys.stderr)
         return 1

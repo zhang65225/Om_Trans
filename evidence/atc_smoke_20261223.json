@@ -1,0 +1,74 @@
+{
+  "command": "bash stages/atc.sh smoke",
+  "commit": "93b8400",
+  "started": "2026-12-23T22:22:29+08:00",
+  "finished": "2026-12-23T22:24:13+08:00",
+  "source": "用户终端与宿主文件复核，Docker 事件确认容器起止、退出码和销毁状态",
+  "container": "60df797e69f516501889c48ca0f6326d9b13f6956e23cc105eeabf1c81f2d4ec",
+  "exit_code": 0,
+  "destroyed": true,
+  "log": "logs/atc_smoke_VPysXxng.log",
+  "output": "outputs/atc_smoke_lgc82NFe",
+  "log_and_record_sha256": {
+    "logs/atc_smoke_VPysXxng.log": "30e0c77646c493ff45fc6e5e50d28370874b9a5752cfc6978840caf94355964d",
+    "outputs/atc_smoke_lgc82NFe/atc.log": "1d590eef44ae573243c011dc213f253b3c24aefeb68c6786860a7ce928154484",
+    "outputs/atc_smoke_lgc82NFe/compile.json": "5f642fe0422516c26d858c6bbb349e72cdc707b03a9cb77499f17083008e4507"
+  },
+  "error_lines_by_component": {
+    "DRV": 205,
+    "ATRACE": 1
+  },
+  "diagnostics": [
+    "Open pcie device failed",
+    "get platform info failed, drvErr=4"
+  ],
+  "compile": {
+    "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+    "soc": "Ascend310P1",
+    "model": "smoke",
+    "arguments": [
+      "atc",
+      "--model=/output/smoke.onnx",
+      "--framework=5",
+      "--output=/output/smoke",
+      "--input_format=NCHW",
+      "--input_shape=image:1,3,16,16",
+      "--output_type=FP32",
+      "--soc_version=Ascend310P1"
+    ],
+    "onnx": {
+      "model": "smoke",
+      "spec": {
+        "inputs": {
+          "image": [
+            1,
+            3,
+            16,
+            16
+          ]
+        },
+        "outputs": {
+          "result": [
+            1,
+            3,
+            16,
+            16
+          ]
+        },
+        "opset": 13
+      },
+      "sha256": "9988c1753adaba898df48c1b46d18db6af4026980701ee33d46571d09c6b3f35",
+      "bytes": 111,
+      "nodes": 1,
+      "operators": {
+        "Relu": 1
+      }
+    },
+    "file": "smoke.om",
+    "bytes": 14802,
+    "sha256": "69087e7bbe7b37c604ed6047b0423afa3aada269d2f1c8389f95542924d90693"
+  },
+  "result": "ATC_SMOKE_OK smoke bytes=14802 sha256=69087e7bbe7b37c604ed6047b0423afa3aada269d2f1c8389f95542924d90693",
+  "npu_mapped": false,
+  "inference_run": false
+}

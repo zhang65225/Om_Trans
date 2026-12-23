@@ -19,7 +19,7 @@ def arguments(source, prefix, inputs):
             f"--soc_version={SOC}"]
 
 
-def compile_graph(source: Path, info, output: Path, image_id):
+def compile_graph(source: Path, info, output: Path, image_id, version):
     """通过固化入口仅向 ATC 子进程提供驱动库。失败保留日志，不写成功清单。"""
     name = source.stem
     target = output / f"{name}.om"
@@ -39,7 +39,7 @@ def compile_graph(source: Path, info, output: Path, image_id):
             stream.seek(max(0, log.stat().st_size - 8192))
             print(stream.read().decode(errors="replace"))
         raise RuntimeError(f"ATC 返回 {result.returncode}，请核对 {target.name} 和 atc.log")
-    record = {"image": image_id, "soc": SOC, "model": name, "arguments": args,
+    record = {"version": version, "image": image_id, "soc": SOC, "model": name, "arguments": args,
               "onnx": info, "file": target.name, "bytes": target.stat().st_size,
               "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
     with manifest.open("x", encoding="utf-8") as stream:

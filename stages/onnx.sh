@@ -26,7 +26,7 @@ if [[ $action == selftest ]]; then
     args=(-m unittest discover -s tests -p test_onnx.py -v)
 else
     items+=(stages/run_onnx.py config/weights.json)
-    args=(-m stages.run_onnx "$action" "$model" "$expected")
+    args=(-m stages.run_onnx "$action" "$model" "$expected" "$version")
     folder="$project/outputs/onnx/$version/$model"
     if [[ $action == export ]]; then
         items+=(core/networks.py models/tinycd/network.py models/yolo/blocks.py

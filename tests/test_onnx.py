@@ -97,10 +97,10 @@ class GraphTests(unittest.TestCase):
             (folder / "onnx.json").write_text(json.dumps(self.specs))
             stub = SimpleNamespace(load_network=lambda *_: (self.pair_type(), {"sha256": "fixture"}))
             with patch.dict("sys.modules", {"core.networks": stub}):
-                record = export_model("tinycd", folder, folder, folder, "test")
+                record = export_model("tinycd", folder, folder, folder, "test", "v1")
                 with self.assertRaises(FileExistsError):
-                    export_model("tinycd", folder, folder, folder, "test")
-            self.assertEqual(check_model("tinycd", folder, folder, "test")["sha256"], record["sha256"])
+                    export_model("tinycd", folder, folder, folder, "test", "v1")
+            self.assertEqual(check_model("tinycd", folder, folder, "test", "v1")["sha256"], record["sha256"])
 
     def test_manifest(self):
         """用测试图模拟已导出的文件，拒绝不同镜像、不同原件或被改写的文件。"""
@@ -112,18 +112,20 @@ class GraphTests(unittest.TestCase):
             data = self.data["tinycd"]
             path = folder / "tinycd.onnx"
             path.write_bytes(data)
-            record = {"model": "tinycd", "file": path.name, "image": "test",
+            record = {"version": "v1", "model": "tinycd", "file": path.name, "image": "test",
                       "weights": {"sha256": "original"}, "spec": self.specs["tinycd"],
                       "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
             (folder / "export.json").write_text(json.dumps(record))
             (folder / "onnx.json").write_text(json.dumps(self.specs))
             (folder / "weights.json").write_text(json.dumps({"tinycd": record["weights"]}))
-            check_model("tinycd", folder, folder, "test")
+            check_model("tinycd", folder, folder, "test", "v1")
             with self.assertRaisesRegex(ValueError, "导出记录"):
-                check_model("tinycd", folder, folder, "wrong")
+                check_model("tinycd", folder, folder, "wrong", "v1")
+            with self.assertRaisesRegex(ValueError, "导出记录"):
+                check_model("tinycd", folder, folder, "test", "v2")
             path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
             with self.assertRaisesRegex(ValueError, "摘要"):
-                check_model("tinycd", folder, folder, "test")
+                check_model("tinycd", folder, folder, "test", "v1")
             (folder / "weights.json").write_text('{"tinycd":{"sha256":"other"}}')
             with self.assertRaisesRegex(ValueError, "导出记录"):
-                check_model("tinycd", folder, folder, "test")
+                check_model("tinycd", folder, folder, "test", "v1")

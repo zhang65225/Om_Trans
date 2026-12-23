@@ -36,16 +36,16 @@ class AtcTests(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0)
 
         with patch("core.atc.subprocess.run", side_effect=simulate):
-            record = compile_graph(self.source, self.info, self.folder, "test")
+            record = compile_graph(self.source, self.info, self.folder, "test", "v1")
             self.assertEqual(record["sha256"], hashlib.sha256(b"test").hexdigest())
             self.assertEqual(record, json.loads((self.folder / "compile.json").read_text()))
             with self.assertRaises(FileExistsError):
-                compile_graph(self.source, self.info, self.folder, "test")
+                compile_graph(self.source, self.info, self.folder, "test", "v1")
 
     def test_refuse_changed_input(self):
         self.source.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "摘要"):
-            compile_graph(self.source, self.info, self.folder, "test")
+            compile_graph(self.source, self.info, self.folder, "test", "v1")
 
     def test_failure(self):
         for code in (0, 17):
@@ -53,7 +53,7 @@ class AtcTests(unittest.TestCase):
                 folder = Path(temp)
                 with patch("core.atc.subprocess.run", return_value=subprocess.CompletedProcess([], code)):
                     with self.assertRaises(RuntimeError):
-                        compile_graph(self.source, self.info, folder, "test")
+                        compile_graph(self.source, self.info, folder, "test", "v1")
                 self.assertFalse((folder / "compile.json").exists())
                 self.assertTrue((folder / "atc.log").exists())
 

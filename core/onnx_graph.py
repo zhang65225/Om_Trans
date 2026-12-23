@@ -66,7 +66,7 @@ def check_graph(data, spec):
             "nodes": len(graph.node), "operators": dict(sorted(Counter(n.op_type for n in graph.node).items()))}
 
 
-def export_model(name, folder, config, weights_root, image_id):
+def export_model(name, folder, config, weights_root, image_id, version):
     """严格加载选定原件并导出，最后写清单。没有清单的目录不可交给后续阶段。"""
     import torch
     from core.networks import load_network
@@ -84,7 +84,7 @@ def export_model(name, folder, config, weights_root, image_id):
     data = pending.read_bytes()
     if not data:
         raise ValueError("导出文件为空")
-    record = {"model": name, "image": image_id, "torch": torch.__version__, "onnx": onnx.__version__,
+    record = {"model": name, "version": version, "image": image_id, "torch": torch.__version__, "onnx": onnx.__version__,
               "dynamo": False, "spec": spec, "weights": details, "file": target.name,
               "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
     pending.rename(target)
@@ -94,13 +94,13 @@ def export_model(name, folder, config, weights_root, image_id):
     return record
 
 
-def check_model(name, folder, config, image_id):
+def check_model(name, folder, config, image_id, version):
     """独立核验导出来源、文件摘要和当前接口，检查时只读挂载产物和配置。"""
     record = json.loads((folder / "export.json").read_text())
     spec = json.loads((config / "onnx.json").read_text())[name]
     weight = json.loads((config / "weights.json").read_text())[name]
     filename = f"{name}.onnx"
-    if (record["model"] != name or record["file"] != filename or record["image"] != image_id
+    if (record["version"] != version or record["model"] != name or record["file"] != filename or record["image"] != image_id
             or record["weights"]["sha256"] != weight["sha256"] or record["spec"] != spec):
         raise ValueError("模型、镜像、权重或接口与导出记录不符")
     data = (folder / filename).read_bytes()

@@ -4,6 +4,7 @@
 set -euo pipefail
 if [[ $# == 1 && $1 == smoke ]]; then
     model=smoke
+    version=smoke
 elif [[ $# == 2 && $1 =~ ^(tinycd|yolo)$ && $2 =~ ^[a-z0-9][a-z0-9._-]{0,62}$ ]]; then
     model=$1
     version=$2
@@ -44,5 +45,5 @@ echo "日志 $log"
     "${engine[@]}" run --rm --pull=never --network none --read-only \
         "${mounts[@]}" --mount "type=bind,src=$output,dst=/output" \
         --tmpfs /tmp:rw,nosuid,nodev,size=512m -e HOME=/output -e OMP_NUM_THREADS=1 \
-        "$expected" python3 -m stages.run_atc "$model" "$expected"
+        "$expected" python3 -m stages.run_atc "$model" "$expected" "$version"
 } 2>&1 | tee "$log"

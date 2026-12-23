@@ -34,6 +34,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=("smoke", "tinycd", "yolo"))
     parser.add_argument("image_id")
+    parser.add_argument("version")
     args = parser.parse_args()
     folder = Path("/output")
     try:
@@ -42,9 +43,9 @@ def main():
         else:
             config = Path(__file__).resolve().parents[1] / "config"
             source = Path("/artifact") / f"{args.model}.onnx"
-            info = check_model(args.model, source.parent, config, args.image_id)
+            info = check_model(args.model, source.parent, config, args.image_id, args.version)
         print("ATC_INPUT_OK", args.model, info["sha256"])
-        result = compile_graph(source, info, folder, args.image_id)
+        result = compile_graph(source, info, folder, args.image_id, args.version)
     except Exception as exc:
         print("ATC_FAILED", args.model, type(exc).__name__, exc, file=sys.stderr)
         return 1
