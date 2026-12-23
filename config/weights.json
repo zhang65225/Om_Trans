@@ -1,0 +1,14 @@
+{
+  "tinycd": {
+    "file": "tinycd/8c9c26fce096/lyz_512_scratch.pth",
+    "sha256": "8c9c26fce0960c73063f529334c4ca96ff885fc43b66a69777557d5e06dba5f5",
+    "keys": ["_backbone.0.0.weight", "_classify._linears.2.0.weight"],
+    "globals": ["collections OrderedDict", "torch._utils _rebuild_tensor_v2"]
+  },
+  "yolo": {
+    "file": "yolo/38dbd72ef680/yolo26s-obb.pt",
+    "sha256": "38dbd72ef6804f9bbbea7ad20f486e6ca6e093c8cd9bc857207a846565bd6e0b",
+    "keys": ["model"],
+    "globals": ["ultralytics.nn.tasks OBBModel", "ultralytics.nn.modules.head OBB26"]
+  }
+}
