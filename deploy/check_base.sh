@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 第 4.9～4.10 步在板端宿主运行。仅检查本机已导入的 ARM64 基础镜像，不拉取或构建镜像。
+# 在板端宿主启动临时容器，检查 ARM64 基础镜像能否提供模型转换所需的工具。
+# 默认检查 ATC、OPP 和 ONNX（4.9），--export-deps 检查离线 TorchVision 与导出接口（4.10）。
 set -euo pipefail
 if (( $# > 1 )) || [[ $# == 1 && $1 != --export-deps ]]; then
     echo '用法：bash deploy/check_base.sh [--export-deps]' >&2

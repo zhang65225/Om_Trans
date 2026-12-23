@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# 第 5.1～5.2 步，在板端宿主执行。只读挂载本阶段代码、配置和两份权重，保留容器退出码。
+# 在板端宿主启动转换容器，检查 TinyCD 和 YOLO 的原始权重，结果写入宿主 logs/。
+# 默认核对文件摘要和结构（5.1），--networks 验证两套网络能否严格加载权重（5.2）。
+# 两种模式都只读挂载权重，不执行推理或生成 OM。
 set -euo pipefail
 mode=check_weights
 items=(config/weights.json core/weights.py stages/check_weights.py)
