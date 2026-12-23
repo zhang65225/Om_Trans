@@ -70,3 +70,13 @@ printf 'exit=%s\n' "$?"
 在板端宿主执行 `bash stages/atc.sh tinycd v1`。脚本只读挂载 `outputs/onnx/v1/tinycd/`，再次核对摘要和接口。编译目标为 Ascend310P1，按 NCHW 顺序传入单个双输入参数 `--input_shape=t1:1,3,512,512;t2:1,3,512,512`，输出类型为 FP32。
 
 看到 `ATC_START` 后，详细输出写入 `outputs/om/v1/tinycd/atc.log`。完成时应有 `ATC_COMPILE_OK tinycd`、退出码 0、非空的 `tinycd.om` 和 `compile.json`。失败时保留整个目录及宿主日志，先核查第一条编译异常，避免重复创建同名目录。该步骤不执行 OM。
+
+**2026-12-23 板端编译通过。** 容器 `2b77b27bd8be` 于 22:36:09 启动，22:38:04 以 0 退出并销毁。宿主复核 `outputs/om/v1/tinycd/tinycd.om` 为 3,458,352 字节，SHA256 为 `95c470d1bd3040e664a2c867c90c78bacfd1b2faf50012d805021145e427610e`。输入摘要、算子统计、接口和参数与 [6.1](../evidence/tinycd_v1_export.json)、[6.2](../evidence/tinycd_v1_check.json) 及预期编译配置一致。详见[编译记录](../evidence/tinycd_v1_compile.json)。
+
+编译容器未映射 NPU。`atc.log` 中有 206 行 DRV 和 1 行 ATRACE 错误，涉及设备管理节点、HDC 和平台信息查询。日志末尾为 `ATC run success`，成功清单与文件一致。已保留诊断，尚未验证 OM 在 NPU 上的加载、执行或效果。
+
+### 6.4 YOLO26s-OBB v1 导出
+
+在板端宿主执行 `bash stages/onnx.sh export yolo v1`。只读挂载 `Assets/models/yolo/38dbd72ef680/yolo26s-obb.pt`。首轮指定 opset 13，输入 `images` 为 `[1,3,1024,1024]`，预期输出依次为 `p3`、`p4`、`p5`，空间尺寸分别为 128×128、64×64、32×32，每路 20 个通道。导出器使用占位输入跟踪前向，无需真实影像。
+
+成功标志为 `ONNX_EXPORT_OK yolo` 和退出码 0。保留 `outputs/onnx/v1/yolo/yolo.onnx` 与 `export.json`，下一步再做独立静态检查。若失败，保留本轮目录并核对终端给出的 `logs/onnx_export_yolo_*.log`，不要用历史 ONNX 替换本次导出。

@@ -1,0 +1,96 @@
+{
+  "command": "bash stages/atc.sh tinycd v1",
+  "commit": "281f84d",
+  "started": "2026-12-23T22:36:09+08:00",
+  "finished": "2026-12-23T22:38:04+08:00",
+  "source": "用户输出、宿主编译日志与导出和静态检查记录交叉核对，Docker 事件确认起止时间、退出码和销毁状态。",
+  "container": "2b77b27bd8be3f980c548b7ec0efd5b102d8169d02d2f434807d540220bf37e4",
+  "exit_code": 0,
+  "destroyed": true,
+  "output": "outputs/om/v1/tinycd",
+  "log": "logs/atc_tinycd_0MOt4zdh.log",
+  "log_and_record_sha256": {
+    "logs/atc_tinycd_0MOt4zdh.log": "18d97d24f838a8bee0d3cac587c0a800219c9f96f729b14a0749867950548263",
+    "outputs/om/v1/tinycd/atc.log": "670c88b67660aca398992bf8afe2743764ed089a7e3715eb5e5ed93bda0f721b",
+    "outputs/om/v1/tinycd/compile.json": "31934187ae027f0b9ca5f1349237a758814b604a3a763a64ae4d531f8009abb0",
+    "outputs/onnx/v1/tinycd/export.json": "840eeab2c663c670d0bd3b7ff556aefc0b1ac0ae62faa47654123c9aac1937e9"
+  },
+  "error_lines_by_component": {
+    "DRV": 206,
+    "ATRACE": 1
+  },
+  "diagnostics": [
+    "open device manager fail,name=/dev/davinci_manager",
+    "get platform info failed, drvErr=4."
+  ],
+  "compile": {
+    "version": "v1",
+    "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+    "soc": "Ascend310P1",
+    "model": "tinycd",
+    "arguments": [
+      "atc",
+      "--model=/artifact/tinycd.onnx",
+      "--framework=5",
+      "--output=/output/tinycd",
+      "--input_format=NCHW",
+      "--input_shape=t1:1,3,512,512;t2:1,3,512,512",
+      "--output_type=FP32",
+      "--soc_version=Ascend310P1"
+    ],
+    "onnx": {
+      "model": "tinycd",
+      "spec": {
+        "opset": 13,
+        "inputs": {
+          "t1": [
+            1,
+            3,
+            512,
+            512
+          ],
+          "t2": [
+            1,
+            3,
+            512,
+            512
+          ]
+        },
+        "outputs": {
+          "probability": [
+            1,
+            1,
+            512,
+            512
+          ]
+        }
+      },
+      "sha256": "10f44ad34febb6051633f0b3b2f7b8d110dc7a424d107a64a056acd3903810fd",
+      "bytes": 1240984,
+      "nodes": 497,
+      "operators": {
+        "Add": 14,
+        "Concat": 8,
+        "Constant": 59,
+        "Conv": 120,
+        "GlobalAveragePool": 20,
+        "Identity": 58,
+        "InstanceNormalization": 10,
+        "Mul": 81,
+        "PRelu": 21,
+        "Reshape": 4,
+        "Resize": 3,
+        "Shape": 4,
+        "Sigmoid": 79,
+        "Slice": 8,
+        "Unsqueeze": 8
+      }
+    },
+    "file": "tinycd.om",
+    "bytes": 3458352,
+    "sha256": "95c470d1bd3040e664a2c867c90c78bacfd1b2faf50012d805021145e427610e"
+  },
+  "result": "ATC_COMPILE_OK tinycd bytes=3458352 sha256=95c470d1bd3040e664a2c867c90c78bacfd1b2faf50012d805021145e427610e",
+  "npu_mapped": false,
+  "inference_run": false
+}
