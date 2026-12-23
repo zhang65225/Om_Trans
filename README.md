@@ -4,7 +4,7 @@
 
 [工程文件与功能](#宿主工程结构) · [环境搭建流程](#转换环境搭建流程) · [镜像与挂载](#镜像与挂载) · [本板复查](#本板复查) · [模型转换流程](#转换方法)
 
-> **当前进度 · 2026-12-23**　TinyCD v1 已编译，[6.4 YOLO26s-OBB v1 导出](docs/05_ONNX与ATC.md#64-yolo26s-obb-v1-导出)通过。下一步为 6.5 YOLO ONNX 独立静态检查。尚未编译 YOLO、发布双模型或执行 OM 推理。
+> **当前进度 · 2026-12-23**　TinyCD v1 已编译，[6.5 YOLO26s-OBB v1 静态检查](docs/05_ONNX与ATC.md#65-yolo26s-obb-v1-静态检查)通过。下一步为 6.6 YOLO ATC 编译。尚未发布双模型或执行 OM 推理。
 
 ## 宿主工程结构
 
@@ -66,7 +66,8 @@
 │   ├── tinycd_v1_export.json           TinyCD v1 导出记录、摘要和归一化节点核对
 │   ├── tinycd_v1_check.json            TinyCD v1 静态检查、接口和算子统计
 │   ├── tinycd_v1_compile.json          TinyCD v1 编译记录、OM 摘要和设备探测诊断
-│   └── yolo_v1_export.json             YOLO v1 导出记录、原始权重和产物摘要
+│   ├── yolo_v1_export.json             YOLO v1 导出记录、原始权重和产物摘要
+│   └── yolo_v1_check.json              YOLO v1 静态检查、三路输出和算子统计
 ├── docs/                               分步操作手册
 │   ├── 00_目录说明.md                  资产路径和输入版本
 │   ├── 01_基础环境.md                  4.9～4.10 基础工具、导出依赖与排错
@@ -136,11 +137,11 @@
 
 ## 本板复查
 
-**当前下一步 · 6.5**　在板端宿主只读检查 `outputs/onnx/v1/yolo/` 中的 ONNX 和导出清单，核对三路输出及其顺序。预期出现 `ONNX_CHECK_OK yolo` 且退出码为 0。
+**当前下一步 · 6.6**　在板端宿主编译 YOLO v1。脚本只读挂载 ONNX 目录，重新核对清单和实际接口，在 `outputs/om/v1/yolo/` 保存编译结果。预期出现 `ATC_COMPILE_OK yolo` 且退出码为 0。
 
 ```bash
 cd /data/Board/Om_Converter
-bash stages/onnx.sh check yolo v1
+bash stages/atc.sh yolo v1
 printf 'exit=%s\n' "$?"
 ```
 

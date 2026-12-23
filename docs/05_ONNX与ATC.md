@@ -86,3 +86,11 @@ printf 'exit=%s\n' "$?"
 ### 6.5 YOLO26s-OBB v1 静态检查
 
 在板端宿主执行 `bash stages/onnx.sh check yolo v1`。脚本只读挂载本次导出目录，将模型实际接口与配置比对，并执行 ONNX 结构检查和形状推导。确认 `images` 连接到 `p3`、`p4`、`p5` 各路输出，输出顺序、数据类型和尺寸均符合约定。成功时出现 `ONNX_CHECK_OK yolo` 和退出码 0。该步骤不运行推理。若失败，保留日志、ONNX 和清单供排查，暂缓 ATC 编译。
+
+**2026-12-23 板端检查通过。** 22:48:10 Docker 事件确认容器 `748dba186f6b` 以 0 退出并销毁。[静态检查记录](../evidence/yolo_v1_check.json)与 6.4 导出清单、原文件和接口配置一致。输入 `images`、按序输出 `p3`、`p4`、`p5` 均通过形状和类型检查，三路输出均连接到输入。图中 13 类算子共 393 个节点，含 111 个 Conv、4 个 MatMul、2 个 Softmax 和 2 个 Resize。
+
+### 6.6 YOLO26s-OBB v1 编译
+
+在板端宿主执行 `bash stages/atc.sh yolo v1`。ATC 目标为 Ascend310P1，输入为 `images:1,3,1024,1024`，布局 NCHW，输出类型 FP32。脚本将本轮文件独立写入 `outputs/om/v1/yolo/`，保留 TinyCD 目录。
+
+看到 `ATC_START yolo` 后，详细输出写入本轮 `atc.log`。成功时应出现 `ATC_COMPILE_OK yolo`，退出码为 0，目录中应有非空的 `yolo.om` 和 `compile.json`。失败时保留日志和目录。通过后再执行[双模型发布前检查](06_双模型版本发布.md#发布前检查)，不自动发布或切换业务配置。

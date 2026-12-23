@@ -1,0 +1,70 @@
+{
+  "command": "bash stages/onnx.sh check yolo v1",
+  "commit": "5c5cb49",
+  "started": "2026-12-23T22:48:09+08:00",
+  "finished": "2026-12-23T22:48:10+08:00",
+  "container": "748dba186f6b6feff5b6948696e6773265a9000e5440bb9a14de057799c2fb40",
+  "exit_code": 0,
+  "destroyed": true,
+  "source": "用户终端和宿主日志，Docker 事件确认退出及销毁。已对照 6.4 记录、导出清单、接口配置和 ONNX 文件复核。",
+  "image": "sha256:a0ef85f6536b8bd01b224422e820b8e3178fda49c2a9510dc10a6167163d15b9",
+  "version": "v1",
+  "log": "logs/onnx_check_yolo_RkJFWsVg.log",
+  "log_sha256": "8968bd75d49ebe527e95b18919b6cca233b3c9a82957919637d08f121c2f7173",
+  "export_json_sha256": "92ca4ab7453b88778527f4355861b3961dedf568bef9d541d2aad9298f5d1027",
+  "check": {
+    "model": "yolo",
+    "spec": {
+      "opset": 13,
+      "inputs": {
+        "images": [
+          1,
+          3,
+          1024,
+          1024
+        ]
+      },
+      "outputs": {
+        "p3": [
+          1,
+          20,
+          128,
+          128
+        ],
+        "p4": [
+          1,
+          20,
+          64,
+          64
+        ],
+        "p5": [
+          1,
+          20,
+          32,
+          32
+        ]
+      }
+    },
+    "sha256": "011bbc3312c0b69a7e6e2ac7e1a982776a1104c61209004cb4de3cbd0c36f8aa",
+    "bytes": 39108913,
+    "nodes": 393,
+    "operators": {
+      "Add": 20,
+      "Concat": 22,
+      "Constant": 20,
+      "Conv": 111,
+      "MatMul": 4,
+      "MaxPool": 3,
+      "Mul": 95,
+      "Reshape": 6,
+      "Resize": 2,
+      "Sigmoid": 93,
+      "Softmax": 2,
+      "Split": 11,
+      "Transpose": 4
+    }
+  },
+  "operator_types": 13,
+  "result": "ONNX_CHECK_OK yolo",
+  "inference_run": false
+}
