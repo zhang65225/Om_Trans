@@ -10,6 +10,8 @@ import sys
 
 # 对应首版容器内的实际目录，避免只检查 latest 名称而遗漏版本变化。
 CANN = Path("/usr/local/Ascend/cann-8.5.1")
+# 宿主只读提供的板厂驱动库。只调整 ATC 子进程，不改导出工具的模块或动态库来源。
+DRIVER = Path("/usr/local/Ascend/driver/lib64")
 
 
 def check_atc():
@@ -22,8 +24,15 @@ def check_atc():
     print("ATC", Path(atc).resolve(), "OPP", opp)
     if not opp.is_relative_to(CANN) or not plugin.is_file() or not plugin.stat().st_size:
         raise RuntimeError(f"请核对 CANN 算子包和 ONNX 插件 {plugin}")
+    hal = DRIVER / "libascend_hal.so"
+    if not hal.is_file() or not os.access(hal, os.R_OK) or not hal.stat().st_size:
+        raise RuntimeError(f"请核对宿主驱动库及其只读挂载 {hal}")
+    # 优先解析本板 HAL 及其依赖，保留镜像原有的 CANN 和算子库搜索路径。
+    env = os.environ.copy()
+    previous = env.get("LD_LIBRARY_PATH")
+    env["LD_LIBRARY_PATH"] = str(DRIVER) + (os.pathsep + previous if previous else "")
     # --help 只验证进程能启动，保留错误摘要，避免打印完整参数表。超时仅适用于帮助命令。
-    result = subprocess.run([atc, "--help"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    result = subprocess.run([atc, "--help"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, errors="replace", timeout=60)
     if result.returncode or "--soc_version" not in result.stdout:
         raise RuntimeError(f"ATC 帮助检查失败，退出码 {result.returncode}\n{result.stdout[:1600]}")

@@ -15,9 +15,12 @@ if [[ $platform != linux/arm64 ]]; then
     exit 1
 fi
 echo "BASE_IMAGE $platform $image"
-# 容器不接入网络或设备，不挂宿主目录。仅给工具缓存预留 256 MiB 临时空间。
+# atc.bin 启动即依赖本板 HAL 及同目录的动态库。只读挂载驱动库，保留镜像内的
+# CANN 8.5.1，不开放设备、网络、权重或宿主源码。工具缓存使用 256 MiB 临时空间。
+driver=/usr/local/Ascend/driver/lib64
 # 禁用 Torch 设备后端自动加载，检查导出工具时不初始化 NPU。前台退出码直接传回。
 exec "${engine[@]}" run --rm -i --pull=never --network none --read-only \
+    --mount "type=bind,src=$driver,dst=$driver,readonly" \
     --workdir /tmp --tmpfs /tmp:rw,nosuid,nodev,size=256m \
     -e HOME=/tmp -e TORCH_DEVICE_BACKEND_AUTOLOAD=0 \
     --entrypoint python3 "$image" -B -u - < "$here/check_base.py"

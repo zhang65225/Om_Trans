@@ -42,7 +42,10 @@ esac
             self.assertEqual(args[args.index("--network") + 1], "none")
             for option in ("--read-only", "--rm", "--pull=never", "TORCH_DEVICE_BACKEND_AUTOLOAD=0"):
                 self.assertIn(option, args)
-            for option in ("--device", "--privileged", "--mount", "-v", "--volume"):
+            driver = "/usr/local/Ascend/driver/lib64"
+            self.assertEqual(args.count("--mount"), 1)
+            self.assertEqual(args[args.index("--mount") + 1], f"type=bind,src={driver},dst={driver},readonly")
+            for option in ("--device", "--privileged", "-v", "--volume"):
                 self.assertNotIn(option, args)
 
     def test_atc(self):
@@ -52,14 +55,25 @@ esac
             atc = root / "atc"
             plugin = root / "opp/built-in/framework/onnx/libops_all_onnx_plugin.so"
             plugin.parent.mkdir(parents=True)
-            atc.write_text("#!/bin/bash\necho --soc_version\n")
+            driver = root / "driver"
+            driver.mkdir()
+            atc.write_text('#!/bin/bash\n[[ $LD_LIBRARY_PATH == "$EXPECTED" ]] || exit 127\necho --soc_version\n')
             atc.chmod(0o755)
-            with patch.object(check_base, "CANN", root), \
-                    patch.dict(os.environ, PATH=folder, ASCEND_OPP_PATH=str(root / "opp")):
+            with patch.object(check_base, "CANN", root), patch.object(check_base, "DRIVER", driver), \
+                    patch.dict(os.environ, PATH=folder, ASCEND_OPP_PATH=str(root / "opp"),
+                               LD_LIBRARY_PATH="/cann:/opp", EXPECTED=f"{driver}:/cann:/opp"):
                 with self.assertRaisesRegex(RuntimeError, "插件"):
                     check_base.check_atc()
                 plugin.write_bytes(b"test")
+                with self.assertRaisesRegex(RuntimeError, "libascend_hal.so"):
+                    check_base.check_atc()
+                (driver / "libascend_hal.so").write_bytes(b"test")
                 check_base.check_atc()
+                self.assertEqual(os.environ["LD_LIBRARY_PATH"], "/cann:/opp")
+                del os.environ["LD_LIBRARY_PATH"]
+                os.environ["EXPECTED"] = str(driver)
+                check_base.check_atc()
+                self.assertNotIn("LD_LIBRARY_PATH", os.environ)
                 atc.write_text("#!/bin/bash\necho --soc_version\nexit 3\n")
                 with self.assertRaisesRegex(RuntimeError, "退出码 3"):
                     check_base.check_atc()
