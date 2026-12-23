@@ -4,7 +4,7 @@
 
 [工程文件与功能](#宿主工程结构) · [环境搭建流程](#转换环境搭建流程) · [镜像与挂载](#镜像与挂载) · [本板复查](#本板复查) · [模型转换流程](#转换方法)
 
-> **当前进度 · 2026-12-23**　已完成严格加载、ONNX 接口自测、[ATC 小图编译](evidence/atc_smoke_20261223.json)和发布工具开发。第 6 阶段从 [TinyCD 导出](docs/05_ONNX与ATC.md#第-6-阶段按模型转换)开始。两个业务模型尚未实际导出、编译或发布。
+> **当前进度 · 2026-12-23**　[6.1 TinyCD v1 导出](docs/05_ONNX与ATC.md#61-tinycd-v1-导出实测)通过，下一步为 6.2 独立静态检查。TinyCD 尚未编译，YOLO 尚未导出，两份 OM 均未发布。
 
 ## 宿主工程结构
 
@@ -62,7 +62,8 @@
 │   ├── converter_8.5.1-rc1.json        镜像 ID、归档摘要、层信息和板端自检结果
 │   ├── weights_20261223.json           两份权重的摘要、结构标记和容器退出记录
 │   ├── networks_20261223.json          严格加载实测、参数量和容器退出记录
-│   └── atc_smoke_20261223.json         ReLU 小图的编译参数、日志和 OM 摘要
+│   ├── atc_smoke_20261223.json         ReLU 小图的编译参数、日志和 OM 摘要
+│   └── tinycd_v1_export.json           TinyCD v1 导出记录、摘要和归一化节点核对
 ├── docs/                               分步操作手册
 │   ├── 00_目录说明.md                  资产路径和输入版本
 │   ├── 01_基础环境.md                  4.9～4.10 基础工具、导出依赖与排错
@@ -132,11 +133,11 @@
 
 ## 本板复查
 
-**当前下一步 · 6.1**　在宿主 Bash 中执行 TinyCD 导出。成功标志为 `ONNX_EXPORT_OK tinycd` 和退出码 0。首轮使用版本 `v1`，产物写入 `outputs/onnx/v1/tinycd/`，已存在的目录不会被覆盖。
+**当前下一步 · 6.2**　在宿主 Bash 中检查 `outputs/onnx/v1/tinycd/` 的 ONNX 和导出清单。该步骤只读挂载产物，不执行推理。成功标志为 `ONNX_CHECK_OK tinycd` 和退出码 0。
 
 ```bash
 cd /data/Board/Om_Converter
-bash stages/onnx.sh export tinycd v1
+bash stages/onnx.sh check tinycd v1
 printf 'exit=%s\n' "$?"
 ```
 

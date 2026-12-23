@@ -52,3 +52,11 @@ printf 'exit=%s\n' "$?"
 3. [编译](../stages/atc.sh)开始前再次检查同一份 ONNX。[ATC 参数](../core/atc.py)固定 ONNX 框架编号 5、NCHW、FP32 输出和 Ascend310P1，输入形状从配置生成。双输入通过一个 `--input_shape` 参数传递。只读挂载宿主驱动库，沿用镜像入口为 ATC 子进程设置 HAL 搜索路径。产物在 `outputs/om/<版本>/<模型>/`，包括 OM、编译日志和含参数及文件摘要的 `compile.json`。
 
 每次导出和编译独占新目录，失败保留现场。导出失败时用新版本重做，检查可只读重复执行。编译失败需保留原目录并安排新的转换版本。导出和编译清单均记录版本号。两个模型都编译完成后再进行[版本发布与复核](06_双模型版本发布.md)。真机推理验收由 RDC300I 执行。
+
+### 6.1 TinyCD v1 导出实测
+
+2026-12-23 用户在板端宿主执行 `bash stages/onnx.sh export tinycd v1`。容器 `40e8ba1d827d` 于 22:30:09 启动，22:30:19 以 0 退出并销毁。宿主核对原始 PTH、检查日志、镜像 ID、5.2 权重记录、接口配置和导出清单，均与[本轮记录](../evidence/tinycd_v1_export.json)一致。文件 `outputs/onnx/v1/tinycd/tinycd.onnx` 为 1,240,984 字节，SHA256 为 `10f44ad34febb6051633f0b3b2f7b8d110dc7a424d107a64a056acd3903810fd`。
+
+**归一化警告。** 本次在同一镜像中检查 Torch 2.9.0+cpu 的 `_apply_instance_norm` 和传统导出器的 `symbolic_opset9.instance_norm`。前者将 `self.training or not self.track_running_stats` 传给归一化算子，后者将这个 `use_input_stats` 标志传给训练模式检查。[TinyCD](../models/tinycd/network.py) 的 10 个 `InstanceNorm2d` 层都使用 `track_running_stats=False`，评估时仍按当前输入计算均值和方差，因此出现 `instance_norm ... train=True` 提示。网络保持评估模式。
+
+只读解析本次模型，确认 10 个 `InstanceNormalization` 节点的通道数、缩放 1、偏置 0 和 FP32 精度下的 epsilon 1e-5 符合网络设置。两个输入均为 `[1,3,512,512]`，输出为 `[1,1,512,512]`。保留 v1 和警告记录，无需改变归一化行为或重新导出。下一步为 6.2 独立静态检查。算子在 ATC 上的兼容性及 OM 推理效果分别留到编译和业务验收验证。
